@@ -70,6 +70,7 @@ def main():
     bundle = orbit_configuration.resolve_policy_bundle(
         args_cli.policy_dir, configs_dir
     )
+    wbc = orbit_configuration.validate_wbc_selection(bundle, args_cli.wbc, args_cli.arm)
     arm = arm_motion.from_manifest(bundle.manifest, args_cli.arm)
 
     env_cfg = SpotFlatEnvCfg()
@@ -84,9 +85,13 @@ def main():
     context = OnnxControllerContext()
     state_handler = StateHandler(context)
     command_generator = OnnxCommandGenerator(
-        context, bundle.config, bundle.policy_file, False, logger=logger, arm_motion=arm
+        context, bundle.config, bundle.policy_file, False, logger=logger, arm_motion=arm,
+        wbc=wbc, ee_goals=args_cli.ee_goals, wbc_start=args_cli.wbc_start,
     )
-    gamepad = TerminalKeyboard(context, x_vel=0.0, y_vel=0.0, yaw=0.0)
+    gamepad = TerminalKeyboard(
+        context, x_vel=0.0, y_vel=0.0, yaw=0.0,
+        stow=(args_cli.wbc_start == "stow") if wbc else None,
+    )
 
     spot = IsaacMockSpot()
 

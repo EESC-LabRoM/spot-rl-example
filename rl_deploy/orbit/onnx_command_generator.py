@@ -15,6 +15,8 @@ from bosdyn.util import seconds_to_timestamp, set_timestamp_from_now, timestamp_
 
 import rl_deploy.orbit.observations as ob
 from rl_deploy.orbit.orbit_configuration import OrbitConfig
+from rl_deploy.orbit.ee_command import EeCommand
+from rl_deploy.orbit.ee_kinematics import ArmKinematics
 from rl_deploy.orbit.orbit_constants import (
     ORDERED_JOINT_NAMES_ARM_ISAAC,
     ORDERED_JOINT_NAMES_BASE_ISAAC,
@@ -43,6 +45,8 @@ class OnnxControllerContext:
     latest_state = None
     velocity_cmd = [0.0, 0.0, 0.0]
     count = 0
+    # Whole-body only: the operator's stow request. The arm heuristic owns the arm while set.
+    stow_mode = False
 
     def __post_init__(self):
         self.timing_dict = {}
@@ -133,7 +137,12 @@ class OnnxCommandGenerator:
         logger: HDF5Logger | None = None,
         mock: bool = False,
         arm_motion=None,
+        wbc: bool = False,
+        ee_goals: str = "poses",
+        wbc_start: str = "stow",
     ):
+        if wbc and arm_motion is not None:
+            raise ValueError("--wbc drives the arm; arm_motion must be None")
         self._context = context
         self._config = config
         self.logger = logger
@@ -185,6 +194,43 @@ class OnnxCommandGenerator:
                 f"policy.yaml arm stow {arm_motion.stow} does not match deployment stow "
                 f"{self.arm_offsets_ordered}"
             )
+
+        # Whole-body mode: the network owns the seven arm joints against an EE command. Off by
+        # default, so every locomotion deployment keeps the stowed-arm path above untouched.
+        self.wbc = wbc
+        self._arm_kinematics = None
+        self._ee_command = None
+        self._arm_step = None
+        self._last_arm_action = None
+        if wbc:
+            self._arm_step = config.arm_step
+            if not self._arm_step:
+                raise ValueError("Whole-body mode needs the policy.yaml 'arm_step' contract")
+            self._arm_kinematics = ArmKinematics()
+            self._ee_command = EeCommand.from_manifest(
+                {"ee_command": config.ee_command},
+                mode=ee_goals,
+                step_dt=float(config.control_period_s),
+            )
+            self._arm_limit_lower = np.asarray(self._arm_step["limit_lower"], dtype=np.float64)
+            self._arm_limit_upper = np.asarray(self._arm_step["limit_upper"], dtype=np.float64)
+            stow = self._arm_step["stow_mode"]
+            self._stow_target = np.asarray(stow["target"], dtype=np.float64)
+            self._stow_ramp_steps = max(
+                float(stow["ramp_s"]) / float(config.control_period_s), 1.0
+            )
+            if not np.allclose(self._stow_target, self.arm_offsets_ordered, atol=1e-3):
+                raise ValueError(
+                    f"policy.yaml stow target {stow['target'].__repr__()} does not match "
+                    f"deployment stow {self.arm_offsets_ordered}"
+                )
+            if wbc_start not in ("stow", "policy"):
+                raise ValueError(f"Unknown whole-body start state: {wbc_start}")
+            # `stow` keeps the arm folded where the deployment already holds it, and the policy sees
+            # the stow bit it was trained to read, until the operator releases it. `policy` hands the
+            # arm over immediately, which is what an unattended demo run wants.
+            self._context.stow_mode = wbc_start == "stow"
+            print(f"[arm] whole-body start={wbc_start} goals={ee_goals}")
 
         self._triggered_safety = False
         self._safety_pos = None
@@ -242,6 +288,14 @@ class OnnxCommandGenerator:
             self._last_action = [0.0] * 12
             return
         self._last_action = list(self.base_offsets_ordered_spot)
+        if self.wbc:
+            self._last_arm_action = [0.0] * 7
+            self._arm_target = None
+            self._stow_active = False
+            self._stow_start = None
+            self._stow_elapsed = 0.0
+            self._pending_arm_action = [0.0] * 7
+            self._ee_command.reset()
 
     def _foot_height_commands(self, config):
         foot_radius = float(config.foot_radius)
@@ -398,6 +452,12 @@ class OnnxCommandGenerator:
                 if self._flat_obs_size is not None
                 else list(self.base_offsets_ordered_spot)
             )
+            if self.wbc:
+                # Mock holds the arm where it is: a zero residual on the measured joints.
+                mocked_action = mocked_action + list(
+                    self._context.latest_state.joint_states.position[12:]
+                )
+                self._pending_arm_action = [0.0] * 7
             output = mocked_action
             t_onx_start = t_onx_end = time.perf_counter()
         else:
@@ -476,7 +536,12 @@ class OnnxCommandGenerator:
             )
 
         # cache data for history and logging
-        self._last_action = output
+        if self.wbc:
+            # `last_actions` is the leg block only; the arm feeds back its normalized action.
+            self._last_action = list(output[:12])
+            self._last_arm_action = list(self._pending_arm_action)
+        else:
+            self._last_action = output
         if "foot_height_commands" in self._session_input_names:
             self._advance_gait_phase(self._config)
         self._count += 1
@@ -511,22 +576,54 @@ class OnnxCommandGenerator:
         values = self._inference_session.run(None, recurrent_inputs)
         outputs = dict(zip(self._session_output_names_in_order, values))
         self._hidden_state = outputs["next_hidden_state"]
+        if self.wbc:
+            # The clamped arm target cannot be inverted, so the graph hands back the raw action.
+            self._pending_arm_action = outputs["arm_actions_output"].tolist()[0]
         return outputs["actions_output"].tolist()[0]
+
+    def _arm_targets(self, policy_arm_targets, measured_arm):
+        """The seven arm targets: the policy's, or the stow ramp while stow is commanded.
+
+        The policy.yaml stow contract: while stow is requested, ignore arm_actions_output and ramp
+        the arm linearly to the folded target over ramp_s, then hold.
+        """
+        if not bool(getattr(self._context, "stow_mode", False)):
+            self._stow_active = False
+            targets = np.clip(policy_arm_targets, self._arm_limit_lower, self._arm_limit_upper)
+            self._arm_target = targets
+            return targets
+        if not self._stow_active:
+            # Anchor the ramp where the arm is actually commanded, so entering stow never steps.
+            self._stow_active = True
+            self._stow_elapsed = 0.0
+            self._stow_start = (
+                np.asarray(measured_arm, dtype=np.float64)
+                if self._arm_target is None
+                else np.asarray(self._arm_target, dtype=np.float64)
+            )
+        self._stow_elapsed += 1.0
+        alpha = min(self._stow_elapsed / self._stow_ramp_steps, 1.0)
+        targets = self._stow_start + alpha * (self._stow_target - self._stow_start)
+        self._arm_target = targets
+        return targets
 
     def _deployment_action(self, output):
         output = np.asarray(output, dtype=np.float32)
-        if output.shape != (12,):
-            raise ValueError(f"Policy output must have shape (12,), got {output.shape}")
+        expected = (19,) if self.wbc else (12,)
+        if output.shape != expected:
+            raise ValueError(f"Policy output must have shape {expected}, got {output.shape}")
         if not np.isfinite(output).all():
             raise ValueError("Policy output contains non-finite values")
         if self._flat_obs_size is None:
-            legs = output
+            legs = output[:12]
         else:
             legs = np.asarray(self.base_offsets_ordered_spot) + self.action_scale * output
         legs = [
             float(np.clip(value, JOINT_LIMITS[name]["lower"], JOINT_LIMITS[name]["upper"]))
             for name, value in zip(ORDERED_JOINT_NAMES_SPOT_BASE, legs)
         ]
+        if self.wbc:
+            return self._wbc_action(legs, output[12:])
         if self.arm_motion is None:
             return legs + self.arm_offsets_ordered
         arm = [
@@ -534,6 +631,50 @@ class OnnxCommandGenerator:
             for name, value in zip(ORDERED_JOINT_NAMES_SPOT_ARM, self.arm_motion.step())
         ]
         return legs + arm
+
+    def _wbc_action(self, legs, arm_output):
+        """Whole-body targets: clipped legs, then the arm law from the arm_step contract."""
+        measured_arm = np.asarray(
+            self._context.latest_state.joint_states.position[12:], dtype=np.float64
+        )
+        arm = self._arm_targets(np.asarray(arm_output, dtype=np.float64), measured_arm)
+        return legs + [
+            float(np.clip(value, JOINT_LIMITS[name]["lower"], JOINT_LIMITS[name]["upper"]))
+            for name, value in zip(ORDERED_JOINT_NAMES_SPOT_ARM, arm)
+        ]
+
+    def _ee_inputs(self, state):
+        """The nine whole-body observation terms, in the policy's v3 task frame."""
+        kinematic = state.kinematic_state
+        base_rotation = kinematic.odom_tform_body.rotation
+        base_quat = np.array(
+            [base_rotation.x, base_rotation.y, base_rotation.z, base_rotation.w], dtype=np.float64
+        )
+        base_velocity = kinematic.velocity_of_body_in_odom.linear
+        measured = self._arm_kinematics.observation(
+            state.joint_states.position,
+            state.joint_states.velocity,
+            base_quat,
+            np.asarray(ob.get_base_angular_velocity(state), dtype=np.float64),
+            kinematic.odom_tform_body.position.z,
+            [base_velocity.x, base_velocity.y, base_velocity.z],
+            self._config.height_command,
+        )
+        command = self._ee_command.step(measured["ee_position"], measured["ee_quaternion"])
+        terms = {
+            "ee_position": measured["ee_position"],
+            "ee_orientation": measured["ee_orientation"],
+            "ee_linear_velocity": measured["ee_linear_velocity"],
+            "ee_angular_velocity": measured["ee_angular_velocity"],
+            "ee_twist_commands": command["ee_twist_commands"],
+            "ee_goal_position": command["ee_goal_position"],
+            "ee_goal_orientation": command["ee_goal_orientation"],
+            "last_arm_actions": np.asarray(self._last_arm_action, dtype=np.float64),
+            "stow_mode": np.array([1.0 if self._context.stow_mode else 0.0]),
+        }
+        return {
+            name: value.astype(np.float32).reshape(1, -1) for name, value in terms.items()
+        }
 
     def collect_inputs(
         self,
@@ -619,6 +760,8 @@ class OnnxCommandGenerator:
             )
         if "foot_height_commands" in self._session_input_names:
             inputs["foot_height_commands"] = self._foot_height_commands(config)
+        if self.wbc:
+            inputs.update(self._ee_inputs(state))
 
         self._observation_terms = inputs
         return {

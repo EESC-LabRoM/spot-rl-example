@@ -17,8 +17,10 @@ onnx = next(item for item in files if item.name.endswith(".onnx"))
 manifest = next(item for item in files if Path(item.name).name == "policy.yaml")
 policy_dir = Path(__file__).parent / "external" / run.name
 policy_dir.mkdir(parents=True, exist_ok=False)
-onnx_path = Path(onnx.download(root=policy_dir))
-manifest_path = Path(manifest.download(root=policy_dir))
+onnx.download(root=policy_dir).close()
+manifest.download(root=policy_dir).close()
+onnx_path = policy_dir / onnx.name
+manifest_path = policy_dir / manifest.name
 target = policy_dir / f"{run.name}.onnx"
 onnx_path.rename(target)
 config = yaml.safe_load(manifest_path.read_text())

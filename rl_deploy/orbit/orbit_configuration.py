@@ -74,6 +74,9 @@ class OrbitConfig:
     gait_phase_offsets: List[float] = field(
         default_factory=lambda: [0.0, 0.5, 0.75, 0.25]
     )
+    # Whole-body bundles only: the arm target law and the EE command contract from policy.yaml.
+    arm_step: dict | None = None
+    ee_command: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,33 @@ def add_policy_bundle_argument(parser, default: os.PathLike | str):
         help=(
             "Replay the arm disturbance the policy was trained against: easy = the arm_easy "
             "tier, full = every tier. Defaults to off, which holds the arm stowed."
+        ),
+    )
+    parser.add_argument(
+        "--wbc",
+        action="store_true",
+        default=False,
+        help=(
+            "Run the whole-body policy: the network drives the seven arm joints against an "
+            "end-effector command. Defaults to off, which is the locomotion-only path."
+        ),
+    )
+    parser.add_argument(
+        "--ee_goals",
+        choices=("poses", "circle"),
+        default="poses",
+        help=(
+            "Whole-body goal source: poses replays the bundle's reachability table, circle walks a "
+            "vertical circle in front of the robot. Ignored unless --wbc."
+        ),
+    )
+    parser.add_argument(
+        "--wbc_start",
+        choices=("stow", "policy"),
+        default="stow",
+        help=(
+            "Who owns the arm when a whole-body run starts: stow keeps it folded until the operator "
+            "presses the stow key, policy hands it straight to the network. Ignored unless --wbc."
         ),
     )
 
@@ -160,10 +190,10 @@ def load_policy_manifest(
         raise FileNotFoundError(f"Policy bundle is missing {path}")
     with open(path) as f:
         manifest = yaml.safe_load(f)
-    if manifest.get("contract_version") != 2:
-        raise ValueError(
-            f"Unsupported policy contract version: {manifest.get('contract_version')}"
-        )
+    # v2: locomotion bundles. v3: whole-body bundles with the v3 EE task frame and look-ahead twist.
+    version = manifest.get("contract_version")
+    if version != (3 if manifest.get("ee_command") else 2):
+        raise ValueError(f"Unsupported policy contract version: {version}")
     declared_model = manifest.get("model", {}).get("file")
     if not declared_model:
         raise ValueError("Policy manifest does not declare model.file")
@@ -308,4 +338,35 @@ def load_configuration(env_config: dict, policy_manifest: dict | None = None) ->
         control_period_s=control_period_s,
         orientation_command=orientation_command,
         policy_inputs=list(model.get("inputs", [])),
+        arm_step=policy_manifest.get("arm_step") if policy_manifest else None,
+        ee_command=policy_manifest.get("ee_command") if policy_manifest else None,
     )
+
+
+def validate_wbc_selection(bundle: "PolicyBundle", wbc: bool, arm_mode: str = "off") -> bool:
+    """Check the bundle and the CLI agree about who drives the arm.
+
+    return True when the whole-body path must run
+    """
+    is_wbc_bundle = bool(bundle.manifest.get("ee_command"))
+    if wbc and not is_wbc_bundle:
+        raise ValueError(
+            "--wbc requested but policy.yaml has no 'ee_command' block: this bundle is a "
+            "locomotion-only policy"
+        )
+    if is_wbc_bundle and not wbc:
+        raise ValueError(
+            "This bundle is a whole-body policy (policy.yaml declares 'ee_command'); pass --wbc"
+        )
+    if not wbc:
+        return False
+    if arm_mode != "off":
+        raise ValueError("--wbc drives the arm; --arm must stay off")
+    if not bundle.manifest.get("arm_step"):
+        raise ValueError("Whole-body policy.yaml is missing the 'arm_step' contract")
+    layout = ((bundle.manifest.get("outputs") or {}).get("actions_output") or {}).get("layout", [])
+    if list(layout) != list(ORDERED_JOINT_NAMES_ISAAC):
+        raise ValueError(
+            "Whole-body actions_output layout does not match the deployment joint order"
+        )
+    return True

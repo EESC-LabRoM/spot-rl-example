@@ -86,6 +86,7 @@ def main():
     )
     print("Loaded policy bundle: ", bundle.directory)
     print("Loaded configs: ", bundle.config)
+    wbc = orbit.orbit_configuration.validate_wbc_selection(bundle, options.wbc, options.arm)
     arm = arm_motion.from_manifest(bundle.manifest, options.arm)
 
     context = OnnxControllerContext()
@@ -101,9 +102,11 @@ def main():
     _register_emergency_hdf5_saves(logger)
     command_generator = OnnxCommandGenerator(
         context, bundle.config, bundle.policy_file, options.verbose, logger=logger,
-        arm_motion=arm,
+        arm_motion=arm, wbc=wbc, ee_goals=options.ee_goals, wbc_start=options.wbc_start,
     )
-    gamepad = TerminalKeyboard(context)
+    gamepad = TerminalKeyboard(
+        context, stow=(options.wbc_start == "stow") if wbc else None
+    )
     timeing_policy = EventDivider(context, bundle.config.control_period_s)
 
     if options.mock:

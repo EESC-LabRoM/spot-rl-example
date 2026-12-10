@@ -16,6 +16,8 @@ class TerminalKeyboardConfig:
     yaw_left_key: str = 'q'
     yaw_right_key: str = 'e'
     stop_key: str = ' '
+    # Whole-body only: hand the arm back to the folded stow heuristic, or release it to the policy.
+    stow_key: str = 'z'
     
     delta_forward_velocity: float = 0.1
     delta_lateral_velocity: float = 0.1
@@ -27,13 +29,16 @@ class TerminalKeyboardConfig:
 
 
 class TerminalKeyboard:
-    def __init__(self, context, config: TerminalKeyboardConfig | None = None, verbose: bool = False, x_vel=0.0, y_vel=0.0, yaw=0.0):
+    def __init__(self, context, config: TerminalKeyboardConfig | None = None, verbose: bool = False, x_vel=0.0, y_vel=0.0, yaw=0.0, stow: bool | None = None):
         self.x_vel = x_vel
         self.y_vel = y_vel
         self.yaw = yaw
         self._context = context
         self._config = config if config is not None else TerminalKeyboardConfig()
         self._verbose = verbose
+        # None keeps the locomotion CLI unchanged; True starts stowed, matching the generator.
+        self._stow_enabled = stow is not None
+        self.stow_mode = bool(stow)
         
         self._stopping = False
         
@@ -53,6 +58,8 @@ class TerminalKeyboard:
         print(f"  Yaw L: {self._config.yaw_left_key}")
         print(f"  Yaw R: {self._config.yaw_right_key}")
         print(f"  Stop: {self._config.stop_key} (Space)")
+        if self._stow_enabled:
+            print(f"  Toggle arm stow: {self._config.stow_key}")
 
     def _restore_terminal(self):
         try:
@@ -91,6 +98,9 @@ class TerminalKeyboard:
                     self.x_vel = 0.0
                     self.y_vel = 0.0
                     self.yaw = 0.0
+                elif self._stow_enabled and ch == self._config.stow_key:
+                    self.stow_mode = not self.stow_mode
+                    print(f"\r[arm] stow_mode -> {self.stow_mode}")
                 elif ch == '\x03': # ctrl+c
                     self._stopping = True
                     break
@@ -112,6 +122,8 @@ class TerminalKeyboard:
         # The main simulation loop repeatedly calls this to execute logic
         if not self._stopping:
             self._context.velocity_cmd = [self.x_vel, self.y_vel, self.yaw]
+            if self._stow_enabled:
+                self._context.stow_mode = self.stow_mode
 
     def listen(self):
         import time
