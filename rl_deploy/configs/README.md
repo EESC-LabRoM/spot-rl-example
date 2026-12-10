@@ -54,7 +54,9 @@ uv run rl_deploy/spot_rl_demo.py ROBOT_IP --policy_dir /path/to/exported --wbc
 - Whole-body bundles are `contract_version: 3`. The gripper position (`arm_link_fngr`),
   orientation (`arm_link_wr1`), velocities and the look-ahead twist are computed from the measured
   state by `rl_deploy/orbit/ee_kinematics.py` and `ee_command.py`. The task frame is gravity-aligned,
-  yaw-only, with its vertical origin at the ground plus the commanded body height, so the robot's
-  `odom_tform_body` height must be measured from the ground.
+  yaw-only, with its vertical origin at the ground plus the commanded body height.
   `rl_deploy/orbit/testdata/ee_kinematics_fixture.json` pins that math against trot and crawl
   rollouts of the training simulator.
+- On Spot, start `--wbc` standing on level ground. Deploy samples Spot's ground-plane
+  estimate before joint streaming and holds that floor reference for the run. If the
+  estimate is missing, tilted, or unstable, joint streaming does not start.

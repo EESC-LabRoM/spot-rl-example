@@ -47,6 +47,7 @@ class OnnxControllerContext:
     count = 0
     # Whole-body only: the operator's stow request. The arm heuristic owns the arm while set.
     stow_mode = False
+    ground_z = 0.0
 
     def __post_init__(self):
         self.timing_dict = {}
@@ -656,7 +657,7 @@ class OnnxCommandGenerator:
             state.joint_states.velocity,
             base_quat,
             np.asarray(ob.get_base_angular_velocity(state), dtype=np.float64),
-            kinematic.odom_tform_body.position.z,
+            kinematic.odom_tform_body.position.z - self._context.ground_z,
             [base_velocity.x, base_velocity.y, base_velocity.z],
             self._config.height_command,
         )

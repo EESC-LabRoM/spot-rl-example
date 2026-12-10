@@ -205,15 +205,21 @@ class WbcCommandGeneratorTest(unittest.TestCase):
 
     def test_measured_ee_position_matches_forward_kinematics(self):
         generator, _session, context = _generator()
-        # Body origin standing exactly at the commanded height: the task frame is the torso frame.
-        context.latest_state.kinematic_state.odom_tform_body.position.z = (
-            generator._config.height_command
-        )
-        inputs = generator.collect_inputs(context.latest_state, generator._config)
+        body_z = context.latest_state.kinematic_state.odom_tform_body.position
         expected = generator._arm_kinematics.body_frame_pose(
             [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:]]
         )[0]
-        np.testing.assert_allclose(inputs["ee_position"][0], expected, atol=1e-5)
+        for ground_z in (0.0, 1.7):
+            with self.subTest(ground_z=ground_z):
+                context.ground_z = ground_z
+                body_z.z = ground_z + generator._config.height_command
+                inputs = generator.collect_inputs(context.latest_state, generator._config)
+                np.testing.assert_allclose(inputs["ee_position"][0], expected, atol=1e-5)
+                body_z.z += 0.04
+                inputs = generator.collect_inputs(context.latest_state, generator._config)
+                np.testing.assert_allclose(
+                    inputs["ee_position"][0], expected + [0.0, 0.0, 0.04], atol=1e-5
+                )
 
     def test_full_step_commands_nineteen_joints_and_splits_the_feedback(self):
         generator, session, context = _generator()

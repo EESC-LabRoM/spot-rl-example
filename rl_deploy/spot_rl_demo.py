@@ -4,9 +4,14 @@ import argparse
 import atexit
 import signal
 import sys
+from math import cos, isfinite, radians
 from pathlib import Path
+from statistics import median
+from time import sleep
 
 import bosdyn.client.util
+from bosdyn.client.frame_helpers import get_a_tform_b
+from bosdyn.client.robot_state import RobotStateClient
 import orbit.orbit_configuration
 from rl_deploy.hid.terminal_keyboard import TerminalKeyboard
 from rl_deploy.orbit import arm_motion
@@ -121,6 +126,34 @@ def main():
             print("Powering on and standing")
             spot.power_on()
             spot.stand(0.0)
+            if wbc and not options.mock:
+                state_client = spot.robot.ensure_client(RobotStateClient.default_service_name)
+                ground_samples = []
+                min_up = cos(radians(5))
+                for i in range(5):
+                    if i:
+                        sleep(0.05)
+                    state = state_client.get_robot_state(timeout=2.0)
+                    snapshot = state.kinematic_state.transforms_snapshot
+                    ground = get_a_tform_b(snapshot, "odom", "gpe")
+                    assert ground is not None, "Spot did not report the gpe ground frame"
+                    assert isfinite(ground.z) and ground.rot.transform_point(0, 0, 1)[2] >= min_up, (
+                        "Whole-body control requires a level floor"
+                    )
+                    ground_samples.append(ground.z)
+                assert max(ground_samples) - min(ground_samples) <= 0.02, (
+                    "Spot ground plane height is unstable"
+                )
+                context.ground_z = median(ground_samples)
+                body_z = get_a_tform_b(snapshot, "odom", "body").z
+                body_height = body_z - context.ground_z
+                assert isfinite(body_height) and body_height > 0.0, (
+                    "Spot body must be above the estimated ground plane"
+                )
+                print(
+                    f"[ee] odom_z={body_z:.3f} floor_z={context.ground_z:.3f} "
+                    f"body_height={body_height:.3f} m"
+                )
             print("start state stream")
             spot.start_state_stream(state_handler)
 
