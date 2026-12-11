@@ -57,6 +57,9 @@ def from_manifest(manifest, mode: str, seed: int = 0):
     if mode == "off":
         return None
 
+    if mode == "circle":
+        raise ValueError("--arm circle drives the arm for URMA bundles only")
+
     arm = (manifest or {}).get("arm")
     if not arm:
         raise ValueError(

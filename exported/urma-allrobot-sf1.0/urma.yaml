@@ -1,0 +1,14 @@
+model:
+  file: all_robot_v7_scaling_factor_1.0_e100_bs64_acc8_max1024_env128_lr3e-4_rep3_3head_resume.onnx
+  checkpoint: all-robot-3head/all_robot_v7_scaling_factor_1.0_e100_bs64_acc8_max1024_env128_lr3e-4_rep3_3head_resume/all_robot_v7_scaling_factor_1.0_e100_bs64_acc8_max1024_env128_lr3e-4_rep3_3head_resume.pt
+control:
+  period_s: 0.02
+  action_scale: 0.3
+  leg_kp: 60.0
+  leg_kd: 1.5
+description:
+  file: spot_description.json
+  kp: 60.0
+  kd: 1.5
+  joint_max_velocity: 30.0
+  mass_kg: 39.0674

@@ -1,0 +1,14 @@
+model:
+  file: Gendog_v7_scaling_factor_1.000_e60_bs64_acc8_max512_env128_lr3e-4_rep3_3head.onnx
+  checkpoint: quadruped-3head/Gendog_v7_scaling_factor_1.000_e60_bs64_acc8_max512_env128_lr3e-4_rep3_3head/Gendog_v7_scaling_factor_1.000_e60_bs64_acc8_max512_env128_lr3e-4_rep3_3head.pt
+control:
+  period_s: 0.02
+  action_scale: 0.3
+  leg_kp: 60.0
+  leg_kd: 1.5
+description:
+  file: spot_description.json
+  kp: 60.0
+  kd: 1.5
+  joint_max_velocity: 30.0
+  mass_kg: 39.0674

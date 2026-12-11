@@ -1,0 +1,577 @@
+{
+    "joint_info": {
+        "fl_hx": {
+            "axis": [
+                1.0,
+                4.874659703668627e-11,
+                -1.370240448883564e-10
+            ],
+            "position": [
+                0.29785019159317017,
+                0.05500003322958946,
+                0.550000011920929
+            ],
+            "init_qpos": 0.1,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.785398006439209,
+                0.785398006439209
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "fl_hy": {
+            "axis": [
+                1.1920928955078125e-07,
+                0.9950041770935059,
+                0.09983330965042114
+            ],
+            "position": [
+                0.29785022139549255,
+                0.16539081931114197,
+                0.5610759854316711
+            ],
+            "init_qpos": 0.8,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.8988450169563293,
+                2.2951080799102783
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "fl_kn": {
+            "axis": [
+                1.7881393432617188e-07,
+                0.9950042366981506,
+                0.09983325004577637
+            ],
+            "position": [
+                0.08535517007112503,
+                0.18947339057922363,
+                0.3210527002811432
+            ],
+            "init_qpos": -1.5,
+            "torque_limit": 115.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.7929000854492188,
+                -0.24709999561309814
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "fr_hx": {
+            "axis": [
+                1.0,
+                -5.450291259978535e-11,
+                3.9108098703888317e-11
+            ],
+            "position": [
+                0.29785022139549255,
+                -0.05500000715255737,
+                0.550000011920929
+            ],
+            "init_qpos": -0.1,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.785398006439209,
+                0.785398006439209
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "fr_hy": {
+            "axis": [
+                5.960464477539063e-08,
+                0.9950041770935059,
+                -0.0998334288597107
+            ],
+            "position": [
+                0.29785022139549255,
+                -0.1653907299041748,
+                0.5610759854316711
+            ],
+            "init_qpos": 0.8,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.8988450169563293,
+                2.2951080799102783
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "fr_kn": {
+            "axis": [
+                1.7881393432617188e-07,
+                0.9950041770935059,
+                -0.09983327984809875
+            ],
+            "position": [
+                0.08535519242286682,
+                -0.18947339057922363,
+                0.3210527002811432
+            ],
+            "init_qpos": -1.5,
+            "torque_limit": 115.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.7929000854492188,
+                -0.24709999561309814
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "hl_hx": {
+            "axis": [
+                1.0,
+                -5.450291259978535e-11,
+                -3.9108098703888317e-11
+            ],
+            "position": [
+                -0.29785022139549255,
+                0.05500000715255737,
+                0.550000011920929
+            ],
+            "init_qpos": 0.1,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.785398006439209,
+                0.785398006439209
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "hl_hy": {
+            "axis": [
+                5.960464477539063e-08,
+                0.9950042963027954,
+                0.09983333945274353
+            ],
+            "position": [
+                -0.29785022139549255,
+                0.165390744805336,
+                0.5610759854316711
+            ],
+            "init_qpos": 1.0,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.8988450169563293,
+                2.2951080799102783
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "hl_kn": {
+            "axis": [
+                2.384185791015625e-07,
+                0.9950042366981506,
+                0.09983336925506592
+            ],
+            "position": [
+                -0.5540341138839722,
+                0.18477873504161835,
+                0.36784249544143677
+            ],
+            "init_qpos": -1.5,
+            "torque_limit": 115.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.7929000854492188,
+                -0.24709999561309814
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "hr_hx": {
+            "axis": [
+                1.0,
+                4.874659703668627e-11,
+                1.370240448883564e-10
+            ],
+            "position": [
+                -0.29785019159317017,
+                -0.05500003322958946,
+                0.550000011920929
+            ],
+            "init_qpos": -0.1,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.785398006439209,
+                0.785398006439209
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "hr_hy": {
+            "axis": [
+                -2.384185791015625e-07,
+                0.9950042366981506,
+                -0.09983356297016144
+            ],
+            "position": [
+                -0.29785022139549255,
+                -0.16539078950881958,
+                0.5610759854316711
+            ],
+            "init_qpos": 1.0,
+            "torque_limit": 45.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -0.8988450169563293,
+                2.2951080799102783
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "hr_kn": {
+            "axis": [
+                0.0,
+                0.9950041770935059,
+                -0.09983333945274353
+            ],
+            "position": [
+                -0.5540341734886169,
+                -0.1847788244485855,
+                0.36784255504608154
+            ],
+            "init_qpos": -1.5,
+            "torque_limit": 115.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.7929000854492188,
+                -0.24709999561309814
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_sh0": {
+            "axis": [
+                -1.1920928955078125e-07,
+                3.49156046297594e-08,
+                1.0000001192092896
+            ],
+            "position": [
+                0.29200002551078796,
+                -3.000605275360613e-08,
+                0.7379999756813049
+            ],
+            "init_qpos": 0.0,
+            "torque_limit": 1020.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.617990016937256,
+                3.141590118408203
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_sh1": {
+            "axis": [
+                -2.384185791015625e-07,
+                1.0000001192092896,
+                -1.4901161193847656e-07
+            ],
+            "position": [
+                0.29200008511543274,
+                -2.3166649043560028e-08,
+                0.7379999756813049
+            ],
+            "init_qpos": -3.1415,
+            "torque_limit": 255.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -3.141590118408203,
+                0.5235990285873413
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_el0": {
+            "axis": [
+                1.1920928955078125e-07,
+                1.0,
+                -2.980232238769531e-07
+            ],
+            "position": [
+                -0.04650013893842697,
+                -3.841705975560217e-08,
+                0.7380313277244568
+            ],
+            "init_qpos": 3.1415,
+            "torque_limit": 204.5,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                0.0,
+                3.141590118408203
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_el1": {
+            "axis": [
+                1.0,
+                -1.3185389491354726e-07,
+                2.3418049721612988e-08
+            ],
+            "position": [
+                0.356799840927124,
+                -9.933383182669786e-08,
+                0.8130312561988831
+            ],
+            "init_qpos": 1.5655,
+            "torque_limit": 102.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.792530059814453,
+                2.792530059814453
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_wr0": {
+            "axis": [
+                -2.384185791015625e-07,
+                0.005296568386256695,
+                0.9999861121177673
+            ],
+            "position": [
+                0.356799840927124,
+                -1.0028473695911089e-07,
+                0.8130313158035278
+            ],
+            "init_qpos": 0.0,
+            "torque_limit": 102.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -1.8325999975204468,
+                1.8325999975204468
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_wr1": {
+            "axis": [
+                1.0,
+                -5.215406062575312e-08,
+                1.676381700121965e-08
+            ],
+            "position": [
+                0.35679981112480164,
+                -9.657378541305661e-08,
+                0.8130312561988831
+            ],
+            "init_qpos": -1.5655,
+            "torque_limit": 102.0,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -2.879889965057373,
+                2.8797900676727295
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        },
+        "arm_f1x": {
+            "axis": [
+                2.980232238769531e-07,
+                1.0,
+                -2.682209014892578e-07
+            ],
+            "position": [
+                0.47424986958503723,
+                -1.0814983397722244e-07,
+                0.8278512954711914
+            ],
+            "init_qpos": 0.0,
+            "torque_limit": 15.32,
+            "velocity_limit": 100.0,
+            "damping": "no_such_info",
+            "armature": "no_such_info",
+            "stiffness": "no_such_info",
+            "friction": "no_such_info",
+            "range": [
+                -1.5707999467849731,
+                0.0
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": "no_such_info"
+        }
+    },
+    "bbox": [
+        [
+            -0.5957930684089661,
+            -0.2509876265603239,
+            0.037572243439349506
+        ],
+        [
+            0.5992578864097595,
+            0.25098750735103437,
+            0.8514282703399658
+        ]
+    ],
+    "foot_info": {
+        "fl_foot": {
+            "position": [
+                0.30213436484336853,
+                0.2151673585176468,
+                0.0649690330028534
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": 0.1954321712255478,
+            "bbox": [
+                [
+                    -0.035999998450279236,
+                    -0.035999998450279236,
+                    -0.035999998450279236
+                ],
+                [
+                    0.035999998450279236,
+                    0.035999998450279236,
+                    0.035999998450279236
+                ]
+            ]
+        },
+        "fr_foot": {
+            "position": [
+                0.3021344542503357,
+                -0.21516747772693634,
+                0.064969003200531
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": 0.1954321712255478,
+            "bbox": [
+                [
+                    -0.035999998450279236,
+                    -0.035999998450279236,
+                    -0.035999998450279236
+                ],
+                [
+                    0.035999998450279236,
+                    0.035999998450279236,
+                    0.035999998450279236
+                ]
+            ]
+        },
+        "hl_foot": {
+            "position": [
+                -0.3927074670791626,
+                0.21426011621952057,
+                0.07401126623153687
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": 0.1954321712255478,
+            "bbox": [
+                [
+                    -0.035999998450279236,
+                    -0.035999998450279236,
+                    -0.035999998450279236
+                ],
+                [
+                    0.035999998450279236,
+                    0.035999998450279236,
+                    0.035999998450279236
+                ]
+            ]
+        },
+        "hr_foot": {
+            "position": [
+                -0.392707496881485,
+                -0.21426032483577728,
+                0.07401129603385925
+            ],
+            "gains_and_action_scaling_factor": "no_such_info",
+            "mass": 0.1954321712255478,
+            "bbox": [
+                [
+                    -0.035999998450279236,
+                    -0.035999998450279236,
+                    -0.035999998450279236
+                ],
+                [
+                    0.035999998450279236,
+                    0.035999998450279236,
+                    0.035999998450279236
+                ]
+            ]
+        }
+    }
+}

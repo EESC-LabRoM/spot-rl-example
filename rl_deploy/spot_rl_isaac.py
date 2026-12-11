@@ -63,15 +63,22 @@ from rl_deploy.orbit.onnx_command_generator import (
 )
 from rl_deploy.isaaclab_spot.isaac_spot import IsaacMockSpot
 from rl_deploy.isaaclab_spot.spot_env import SpotFlatEnvCfg
+from rl_deploy.urma import bundle as urma_bundle
+from rl_deploy.urma.command_generator import UrmaCommandGenerator
 
 
 def main():
     """Main function."""
-    bundle = orbit_configuration.resolve_policy_bundle(
-        args_cli.policy_dir, configs_dir
-    )
-    wbc = orbit_configuration.validate_wbc_selection(bundle, args_cli.wbc, args_cli.arm)
-    arm = arm_motion.from_manifest(bundle.manifest, args_cli.arm)
+    urma = urma_bundle.is_urma_bundle(args_cli.policy_dir)
+    if urma:
+        urma_bundle.check_cli(args_cli.wbc, args_cli.arm)
+        bundle = urma_bundle.load_bundle(args_cli.policy_dir)
+    else:
+        bundle = orbit_configuration.resolve_policy_bundle(
+            args_cli.policy_dir, configs_dir
+        )
+        wbc = orbit_configuration.validate_wbc_selection(bundle, args_cli.wbc, args_cli.arm)
+        arm = arm_motion.from_manifest(bundle.manifest, args_cli.arm)
 
     env_cfg = SpotFlatEnvCfg()
     env_cfg.scene.num_envs = 1
@@ -84,14 +91,18 @@ def main():
     logger = HDF5Logger(args_cli.hdf5_log)
     context = OnnxControllerContext()
     state_handler = StateHandler(context)
-    command_generator = OnnxCommandGenerator(
-        context, bundle.config, bundle.policy_file, False, logger=logger, arm_motion=arm,
-        wbc=wbc, ee_goals=args_cli.ee_goals, wbc_start=args_cli.wbc_start,
-    )
-    gamepad = TerminalKeyboard(
-        context, x_vel=0.0, y_vel=0.0, yaw=0.0,
-        stow=(args_cli.wbc_start == "stow") if wbc else None,
-    )
+    if urma:
+        command_generator = UrmaCommandGenerator(
+            context, bundle, False, logger=logger, arm=args_cli.arm
+        )
+        stow = True if args_cli.arm == "circle" else None
+    else:
+        command_generator = OnnxCommandGenerator(
+            context, bundle.config, bundle.policy_file, False, logger=logger, arm_motion=arm,
+            wbc=wbc, ee_goals=args_cli.ee_goals, wbc_start=args_cli.wbc_start,
+        )
+        stow = (args_cli.wbc_start == "stow") if wbc else None
+    gamepad = TerminalKeyboard(context, x_vel=0.0, y_vel=0.0, yaw=0.0, stow=stow)
 
     spot = IsaacMockSpot()
 

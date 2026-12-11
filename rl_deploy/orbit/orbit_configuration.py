@@ -101,11 +101,12 @@ def add_policy_bundle_argument(parser, default: os.PathLike | str):
     )
     parser.add_argument(
         "--arm",
-        choices=("off", "easy", "full"),
+        choices=("off", "easy", "full", "circle"),
         default="off",
         help=(
             "Replay the arm disturbance the policy was trained against: easy = the arm_easy "
-            "tier, full = every tier. Defaults to off, which holds the arm stowed."
+            "tier, full = every tier. circle (URMA bundles only) traces the whole-body demo "
+            "circle once the operator releases stow. Defaults to off, which holds the arm stowed."
         ),
     )
     parser.add_argument(

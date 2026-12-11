@@ -24,6 +24,8 @@ from rl_deploy.spot.mock_spot import MockSpot
 from rl_deploy.spot.spot import Spot
 from rl_deploy.utils.event_divider import EventDivider
 from rl_deploy.utils.hdf5_logger import HDF5Logger
+from rl_deploy.urma import bundle as urma_bundle
+from rl_deploy.urma.command_generator import UrmaCommandGenerator
 
 from datetime import datetime
 
@@ -86,13 +88,23 @@ def main():
 
     # Resolve the full runtime contract and instantiate ONNX before any robot
     # connection, lease, power-on, or command-stream operation.
-    bundle = orbit.orbit_configuration.resolve_policy_bundle(
-        options.policy_dir, configs_dir
-    )
-    print("Loaded policy bundle: ", bundle.directory)
-    print("Loaded configs: ", bundle.config)
-    wbc = orbit.orbit_configuration.validate_wbc_selection(bundle, options.wbc, options.arm)
-    arm = arm_motion.from_manifest(bundle.manifest, options.arm)
+    urma = urma_bundle.is_urma_bundle(options.policy_dir)
+    wbc = False
+    if urma:
+        urma_bundle.check_cli(options.wbc, options.arm)
+        bundle = urma_bundle.load_bundle(options.policy_dir)
+        print("Loaded URMA bundle: ", bundle.directory)
+        print("Loaded manifest: ", bundle.manifest)
+        control_period_s = bundle.control_period_s
+    else:
+        bundle = orbit.orbit_configuration.resolve_policy_bundle(
+            options.policy_dir, configs_dir
+        )
+        print("Loaded policy bundle: ", bundle.directory)
+        print("Loaded configs: ", bundle.config)
+        wbc = orbit.orbit_configuration.validate_wbc_selection(bundle, options.wbc, options.arm)
+        arm = arm_motion.from_manifest(bundle.manifest, options.arm)
+        control_period_s = bundle.config.control_period_s
 
     context = OnnxControllerContext()
     state_handler = StateHandler(context)
@@ -105,14 +117,19 @@ def main():
 
     logger = HDF5Logger(options.hdf5_log, metadata_path=metadata_path)
     _register_emergency_hdf5_saves(logger)
-    command_generator = OnnxCommandGenerator(
-        context, bundle.config, bundle.policy_file, options.verbose, logger=logger,
-        arm_motion=arm, wbc=wbc, ee_goals=options.ee_goals, wbc_start=options.wbc_start,
-    )
-    gamepad = TerminalKeyboard(
-        context, stow=(options.wbc_start == "stow") if wbc else None
-    )
-    timeing_policy = EventDivider(context, bundle.config.control_period_s)
+    if urma:
+        command_generator = UrmaCommandGenerator(
+            context, bundle, options.verbose, logger=logger, arm=options.arm
+        )
+        stow = True if options.arm == "circle" else None
+    else:
+        command_generator = OnnxCommandGenerator(
+            context, bundle.config, bundle.policy_file, options.verbose, logger=logger,
+            arm_motion=arm, wbc=wbc, ee_goals=options.ee_goals, wbc_start=options.wbc_start,
+        )
+        stow = (options.wbc_start == "stow") if wbc else None
+    gamepad = TerminalKeyboard(context, stow=stow)
+    timeing_policy = EventDivider(context, control_period_s)
 
     if options.mock:
         spot = MockSpot()
