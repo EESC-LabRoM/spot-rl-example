@@ -43,6 +43,8 @@ class EeCommand:
         self.quaternions = np.array([pose["quaternion"] for pose in goal_poses], dtype=np.float64)
         self.quaternions /= np.linalg.norm(self.quaternions, axis=1, keepdims=True)
         self.pose_ids = [int(pose["index"]) for pose in goal_poses]
+        self.stow_rows = [i for i, pose_id in enumerate(self.pose_ids) if pose_id == -1]
+        self.active_rows = [i for i, pose_id in enumerate(self.pose_ids) if pose_id != -1]
         self.speed_range = tuple(float(value) for value in speed_range)
         self.hold_range = tuple(float(value) for value in hold_range_s)
         self.twist_clip = tuple(float(value) for value in twist_clip)
@@ -65,6 +67,8 @@ class EeCommand:
         self.elapsed = 0.0
         self.alpha = 0.0
         self._pending_reset = True
+        self._stowed = False
+        self._circle_approach = False
 
     @classmethod
     def from_manifest(cls, manifest, mode="poses", step_dt=0.02, seed=0):
@@ -99,13 +103,18 @@ class EeCommand:
         self._pending_reset = True
         self.elapsed = 0.0
         self.alpha = 0.0
+        self._stowed = False
+        self._circle_approach = False
 
-    def _resample(self, measured_pos, measured_quat):
-        self.row = self.rng.randrange(len(self.positions))
+    def _resample(self, measured_pos, measured_quat, stow=False, circle_entry=False):
         self.start_pos = np.array(measured_pos, dtype=np.float64)
         self.start_quat = np.array(measured_quat, dtype=np.float64)
-        self.goal_pos = self.positions[self.row].copy()
-        self.goal_quat = self.quaternions[self.row].copy()
+        if circle_entry:
+            self.goal_pos, self.goal_quat = self._circle_point(0.0), self.circle_quat
+        else:
+            self.row = self.stow_rows[0] if stow else self.rng.choice(self.active_rows)
+            self.goal_pos = self.positions[self.row].copy()
+            self.goal_quat = self.quaternions[self.row].copy()
         speed = self.rng.uniform(*self.speed_range)
         distance = float(np.linalg.norm(self.goal_pos - self.start_pos))
         self.traj_steps = max(distance / speed / self.step_dt, 1.0)
@@ -119,15 +128,23 @@ class EeCommand:
         center = np.asarray(CIRCLE_CENTER)
         return center + CIRCLE_RADIUS * np.array([0.0, np.cos(phase), np.sin(phase)])
 
-    def step(self, measured_pos, measured_quat):
+    def step(self, measured_pos, measured_quat, stow=False):
         """Advance one control step against the measured gripper pose.
 
         return dict with ee_twist_commands, ee_goal_position and ee_goal_orientation
         """
         measured_pos = np.asarray(measured_pos, dtype=np.float64)
         measured_quat = np.asarray(measured_quat, dtype=np.float64)
-        if self.circle:
+        if self._pending_reset or stow != self._stowed:
+            self._circle_approach = self.circle and self._stowed and not stow
+            self._stowed = stow
             self._pending_reset = False
+            if stow or not self.circle or self._circle_approach:
+                self._resample(measured_pos, measured_quat, stow, self._circle_approach)
+        if self._circle_approach and self.elapsed >= self.traj_steps:
+            self._circle_approach = False
+            self.elapsed = 0.0
+        if self.circle and not stow and not self._circle_approach:
             self.elapsed += 1.0
             self.target_pos = self._circle_point(self.elapsed)
             self.target_quat = self.circle_quat
@@ -135,11 +152,8 @@ class EeCommand:
             lead_pos = self._circle_point(self.elapsed + self.lead_s / self.step_dt)
             lead_quat = self.circle_quat
         else:
-            if self._pending_reset:
-                self._pending_reset = False
-                self._resample(measured_pos, measured_quat)
             self.elapsed += 1.0
-            if self.elapsed >= self.traj_steps + self.hold_steps:
+            if not stow and not self.circle and self.elapsed >= self.traj_steps + self.hold_steps:
                 self._resample(measured_pos, measured_quat)
             self.alpha = min(self.elapsed / self.traj_steps, 1.0)
             lead = min((self.elapsed + self.lead_s / self.step_dt) / self.traj_steps, 1.0)

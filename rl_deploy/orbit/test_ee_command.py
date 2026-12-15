@@ -83,6 +83,31 @@ class EeCommandTest(unittest.TestCase):
         np.testing.assert_allclose(np.linalg.norm(offsets, axis=1), CIRCLE_RADIUS, atol=1e-12)
         np.testing.assert_allclose(points[-1], points[0], atol=1e-2)
 
+    def test_stow_stops_circle_and_release_approaches_from_measured_pose(self):
+        stow = np.array([0.474, 0.0, 0.278])
+        quat = np.array([0.0, 0.0, 0.0, 1.0])
+        manifest = _manifest()
+        manifest["ee_command"]["goal_poses"].append(
+            {"index": -1, "position": stow, "quaternion": quat})
+        command = EeCommand.from_manifest(manifest, mode="circle")
+        for _ in range(450):
+            held = command.step(stow, quat, stow=True)
+        np.testing.assert_allclose(held["ee_goal_position"], stow)
+        np.testing.assert_allclose(held["ee_twist_commands"], 0.0)
+
+        released = command.step(stow, quat)
+        np.testing.assert_allclose(released["ee_goal_position"],
+            np.array(CIRCLE_CENTER) + [0.0, 0.0, CIRCLE_RADIUS], atol=1e-12)
+        self.assertAlmostEqual(np.linalg.norm(command.target_pos - stow), 0.002)
+        previous = command.target_pos.copy()
+        for _ in range(400):
+            command.step(command.target_pos, quat)
+            self.assertLess(np.linalg.norm(command.target_pos - previous), 0.0021)
+            previous = command.target_pos.copy()
+        self.assertAlmostEqual(np.linalg.norm(command.target_pos - CIRCLE_CENTER), CIRCLE_RADIUS)
+        np.testing.assert_allclose(
+            command.step(previous, quat, stow=True)["ee_goal_position"], stow)
+
     def test_unknown_mode_is_rejected(self):
         with self.assertRaises(ValueError):
             EeCommand.from_manifest(_manifest(), mode="spiral")

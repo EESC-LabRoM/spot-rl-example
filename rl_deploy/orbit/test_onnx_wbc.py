@@ -108,6 +108,8 @@ def _config():
             "lead_range_s": [0.1, 0.3],
             "goal_poses": [
                 {"index": 1, "position": [0.8, 0.0, 0.4], "quaternion": [0.0, 0.0, 0.0, 1.0]},
+                {"index": -1, "position": [0.474, 0.0, 0.278],
+                 "quaternion": [0.0, 0.0, 0.0, 1.0]},
             ],
         },
     )
@@ -228,7 +230,7 @@ class WbcCommandGeneratorTest(unittest.TestCase):
         self.assertEqual(len(proto.joint_command.position), 19)
         np.testing.assert_allclose(
             list(proto.joint_command.position),
-            [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT],
+            [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[:-1]] + [0.0],
             atol=1e-5,
         )
         # `last_actions` stays 12 wide; the arm feeds its normalized action back instead.
@@ -264,7 +266,8 @@ class WbcCommandGeneratorTest(unittest.TestCase):
         context.stow_mode = False
         arm = np.array(list(generator().joint_command.position)[12:])
         np.testing.assert_allclose(
-            arm, [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:]], atol=1e-5
+            arm, [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:-1]] + [0.0],
+            atol=1e-5,
         )
 
     def test_arm_targets_are_clipped_to_the_manifest_limits(self):
@@ -274,18 +277,17 @@ class WbcCommandGeneratorTest(unittest.TestCase):
             generator._arm_targets(wild, np.zeros(7)), ARM_LIMIT_UPPER, atol=1e-9
         )
         np.testing.assert_allclose(
-            generator._arm_targets(-wild, np.zeros(7)), ARM_LIMIT_LOWER, atol=1e-9
+            generator._arm_targets(-wild, np.zeros(7)), [*ARM_LIMIT_LOWER[:-1], 0.0],
         )
 
     def test_start_state_selects_who_owns_the_arm(self):
         stowed, context = _generator_start("stow")
         self.assertTrue(context.stow_mode)
+        arm = np.array(list(stowed().joint_command.position)[12:])
+        self.assertEqual(arm[-1], 0.0)
+        ready = np.array([DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:-1]])
         np.testing.assert_allclose(
-            list(stowed().joint_command.position)[12:],
-            # One step of the 3 s ramp towards the folded pose, not the policy's target.
-            np.array([DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:]])
-            + (np.array(STOW_TARGET)
-               - np.array([DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:]])) / 150.0,
+            arm[:-1], ready + (np.array(STOW_TARGET[:-1]) - ready) / 150.0,
             atol=1e-6,
         )
 
@@ -293,7 +295,7 @@ class WbcCommandGeneratorTest(unittest.TestCase):
         self.assertFalse(context.stow_mode)
         np.testing.assert_allclose(
             list(released().joint_command.position)[12:],
-            [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:]],
+            [DEFAULT_JOINTS[name] for name in ORDERED_JOINT_NAMES_SPOT[12:-1]] + [0.0],
             atol=1e-5,
         )
 

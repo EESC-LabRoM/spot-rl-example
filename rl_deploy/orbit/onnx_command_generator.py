@@ -591,6 +591,7 @@ class OnnxCommandGenerator:
         if not bool(getattr(self._context, "stow_mode", False)):
             self._stow_active = False
             targets = np.clip(policy_arm_targets, self._arm_limit_lower, self._arm_limit_upper)
+            targets[-1] = self._stow_target[-1]
             self._arm_target = targets
             return targets
         if not self._stow_active:
@@ -605,6 +606,7 @@ class OnnxCommandGenerator:
         self._stow_elapsed += 1.0
         alpha = min(self._stow_elapsed / self._stow_ramp_steps, 1.0)
         targets = self._stow_start + alpha * (self._stow_target - self._stow_start)
+        targets[-1] = self._stow_target[-1]
         self._arm_target = targets
         return targets
 
@@ -661,7 +663,8 @@ class OnnxCommandGenerator:
             [base_velocity.x, base_velocity.y, base_velocity.z],
             self._config.height_command,
         )
-        command = self._ee_command.step(measured["ee_position"], measured["ee_quaternion"])
+        stow = self._context.stow_mode
+        command = self._ee_command.step(measured["ee_position"], measured["ee_quaternion"], stow)
         terms = {
             "ee_position": measured["ee_position"],
             "ee_orientation": measured["ee_orientation"],
@@ -671,7 +674,7 @@ class OnnxCommandGenerator:
             "ee_goal_position": command["ee_goal_position"],
             "ee_goal_orientation": command["ee_goal_orientation"],
             "last_arm_actions": np.asarray(self._last_arm_action, dtype=np.float64),
-            "stow_mode": np.array([1.0 if self._context.stow_mode else 0.0]),
+            "stow_mode": np.array([float(stow)]),
         }
         return {
             name: value.astype(np.float32).reshape(1, -1) for name, value in terms.items()
