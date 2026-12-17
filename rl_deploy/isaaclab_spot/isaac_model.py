@@ -19,7 +19,7 @@ from torch._tensor import Tensor
 
 from .spot_knee_actuator import SpotKneeActuatorCfg
 
-SPOT_DEFAULT_POS: tuple[float, float, float] = (0.0, 0.0, 0.60)
+SPOT_DEFAULT_POS: tuple[float, float, float] = (0.0, 0.0, 0.50)
 
 ARM_JOINT_NAMES = [
     "arm_sh0",
@@ -67,19 +67,27 @@ SPOT_DEFAULT_JOINT_POS: dict[str, float] = {
     "arm_wr0": -0.9,
     "arm_wr1": 0.0,
     "arm_f1x": -1.54,
-    "fl_hx": 0.12,
-    "fr_hx": -0.12,
-    "hl_hx": 0.12,
-    "hr_hx": -0.12,
-    "fl_hy": 0.5,
-    "fr_hy": 0.5,
-    "hl_hy": 0.5,
-    "hr_hy": 0.5,
-    "fl_kn": -1.0,
-    "fr_kn": -1.0,
-    "hl_kn": -1.0,
-    "hr_kn": -1.0,
+    ".*_hx": 0.0,
+    ".*_hy": 0.81,
+    ".*_kn": -1.59,
 }
+
+# Real/sent PD gain ratio fitted on the 2026-12-15 MHC hardware logs (load vs lagged error).
+# sh0 is set by the 25 Hz chatter instead: the load fit gives 0.36, but the real arm chatters in
+# every run and the twin only does so (with the real amplitude) from 0.6.
+TWIN_GAIN_RATIO: dict[str, float] = {
+    "hx": 0.92, "hy": 0.83, "kn": 0.67,
+    "arm_sh0": 0.6, "arm_sh1": 0.58, "arm_el0": 0.89, "arm_el1": 0.76,
+    "arm_wr0": 0.87, "arm_wr1": 0.8, "arm_f1x": 1.0,
+}
+
+# Deployment payload on the rear top of the body (Jetson AGX Orin devkit, 3D-printed frame,
+# Velodyne + guard): point mass (kg) at a body-frame position (m), fitted on the same logs.
+TWIN_PAYLOAD: tuple[float, tuple[float, float, float]] = (3.5, (-0.30, 0.0, 0.12))
+
+# State-to-actuation latency in 2 ms physics steps, redrawn every control step: the 3 ms state
+# grid plus ~1.5 ms arrival-to-compute and ~1 ms inference measured on the MHC Jetson.
+TWIN_DELAY_STEPS: tuple[int, int] = (2, 3)
 
 HIP_EFFORT_LIMIT: float = 45.0
 HIP_STIFFNESS: float = 60.0

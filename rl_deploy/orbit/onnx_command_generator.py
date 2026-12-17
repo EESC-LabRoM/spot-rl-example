@@ -148,6 +148,7 @@ class OnnxCommandGenerator:
         self._config = config
         self.logger = logger
         self.mock = mock
+        self.arm_delta_scale = 1.0
         self._inference_session = ort.InferenceSession(policy_file_name)
         self._session_input_names = {
             item.name for item in self._inference_session.get_inputs()
@@ -640,7 +641,8 @@ class OnnxCommandGenerator:
         measured_arm = np.asarray(
             self._context.latest_state.joint_states.position[12:], dtype=np.float64
         )
-        arm = self._arm_targets(np.asarray(arm_output, dtype=np.float64), measured_arm)
+        arm_output = measured_arm + self.arm_delta_scale * (np.asarray(arm_output) - measured_arm)
+        arm = self._arm_targets(arm_output, measured_arm)
         return legs + [
             float(np.clip(value, JOINT_LIMITS[name]["lower"], JOINT_LIMITS[name]["upper"]))
             for name, value in zip(ORDERED_JOINT_NAMES_SPOT_ARM, arm)
