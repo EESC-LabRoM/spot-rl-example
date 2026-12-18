@@ -37,6 +37,7 @@ class IsaacMockSpot:
         """
         joint_pos = state["joint_pos"].cpu().tolist()[0]
         joint_vel = state["joint_vel"].cpu().tolist()[0]
+        root_pos_w = state["root_pos_w"].cpu().tolist()[0]
         root_lin_vel_w = state["root_lin_vel_w"].cpu().tolist()[0]
         root_ang_vel_w = state["root_ang_vel_w"].cpu().tolist()[0]
         root_quat_w = state["root_quat_w"].cpu().tolist()[0]
@@ -48,6 +49,8 @@ class IsaacMockSpot:
             seconds=sim_time[0]
         )
         self._state_msg.header.response_timestamp.FromDatetime(sim_time_dt)
+        position = self._state_msg.kinematic_state.odom_tform_body.position
+        position.x, position.y, position.z = root_pos_w
         self._state_msg.kinematic_state.odom_tform_body.rotation.w = root_quat_w[0]
         self._state_msg.kinematic_state.odom_tform_body.rotation.x = root_quat_w[1]
         self._state_msg.kinematic_state.odom_tform_body.rotation.y = root_quat_w[2]

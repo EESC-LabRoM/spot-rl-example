@@ -223,6 +223,11 @@ class SpotObservationsCfg:
 
         sim_time = ObsTerm(func=time_)
 
+        root_pos_w = ObsTerm(
+            func=mdp.root_pos_w,
+            params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+
         root_lin_vel_w = ObsTerm(
             func=mdp.root_lin_vel_w,
             params={"asset_cfg": SceneEntityCfg("robot")},

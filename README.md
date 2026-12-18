@@ -6,6 +6,55 @@ docker exec -it docker-isaaclab-1 bash
 # Spot-RL
 Code & Dockerfile for Spot Reinforcement Learning demo
 
+## Deploy a faster policy
+
+Faster exports a deployment bundle containing exactly one ONNX model and its versioned
+`policy.yaml` runtime contract. Point either deployment entry point at that directory; do not copy
+policy commands into this repository's `env.yaml`.
+
+```bash
+# Portable/default flow: first place the matching ONNX + policy.yaml in rl_deploy/configs.
+uv run rl_deploy/spot_rl_isaac.py
+uv run rl_deploy/spot_rl_demo.py ROBOT_IP
+
+# Or use an external bundle directly.
+uv run rl_deploy/spot_rl_isaac.py --policy_dir /path/to/run/exported
+uv run rl_deploy/spot_rl_demo.py ROBOT_IP --policy_dir /path/to/run/exported
+```
+
+Download a run's model artifact from W&B into `external/<run-name>` and print the resulting
+`--policy_dir` path:
+
+```bash
+uv run python import.py RUN_ID
+```
+
+Recurrent MinGRU state is detected from the ONNX inputs and carried between control steps
+automatically.
+
+Policies trained against a moving arm ship an `arm:` block in `policy.yaml` holding the cuRobo
+reachability poses, grouped into the training difficulty tiers. `--arm` replays that disturbance
+while you drive the robot. Motion begins after two seconds at stow and uses a seeded sequence;
+Isaac and the robot match when they execute the same number of 50 Hz command steps. The default
+keeps the arm stowed.
+
+```bash
+uv run rl_deploy/spot_rl_isaac.py --policy_dir /path/to/run/exported --arm easy  # arm_easy tier
+uv run rl_deploy/spot_rl_demo.py ROBOT_IP --policy_dir /path/to/run/exported --arm full  # all tiers
+```
+
+See `rl_deploy/configs/README.md` for the exact portable bundle layout. The Faster W&B model
+artifact contains both required policy files.
+
+The loader also recognizes the older flat `obs` policies: 65-value locomotion policies and
+84-value command-conditioned policies are packed using their training layouts, and their normalized
+actions are scaled and shifted into absolute Spot joint targets.
+
+Keep the existing `env.yaml`: it owns Spot-specific joint defaults, gains, standing height, action
+scale, and simulator setup. The policy bundle owns observation commands, gait clock parameters,
+action semantics, control timing, and recurrent reset behavior. `agent.yaml` is training metadata
+and is not read by the deployment pipeline.
+
 
 # Example of mocked
 ```bash
