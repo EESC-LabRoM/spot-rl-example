@@ -527,8 +527,8 @@ class SpotEventCfg:
         func=reset_base_and_arm_joints_from_csv,
         mode="reset",
         params={
-            "position_range": (-0.2, 0.2),
-            "velocity_range": (-2.5, 2.5),
+            "position_range": (0.0, 0.0),
+            "velocity_range": (0.0, 0.0),
             "csv_path": "stow.csv",
             "arm_joint_names": ORDERED_JOINT_NAMES_SPOT_ARM,
             "base_joint_names": ORDERED_JOINT_NAMES_SPOT_BASE,

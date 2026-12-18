@@ -91,8 +91,8 @@ class IsaacMockSpot:
         return nullcontext()
 
     def command_update(self):
-        positions = self._command_generator().joint_command.position
-        return torch.tensor(positions).unsqueeze(0)
+        self.last_command = self._command_generator()
+        return torch.tensor(self.last_command.joint_command.position).unsqueeze(0)
 
     def power_on(self):
         pass
